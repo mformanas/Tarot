@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tarot card finder</title>
+<meta name="claude:search" content="A playful tarot card search page: type any of the 78 card names and the card flips over with its meaning, keywords, suit and element. You can draw a random card, deal a past-present-future spread, or browse the whole deck. Cute, starry night look with bouncy animations and a little moon mascot.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#24123a;--bg2:#331c4f;--card:#3e2560;--ink:#fff6fb;--soft:#d9c7ec;--pink:#ffb3cd;--mint:#8ff0c8;--sun:#ffe38a;--line:#ffffff22;--spring:cubic-bezier(.34,1.56,.64,1)}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:20px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Fredoka,Nunito,sans-serif;line-height:1.05;margin:0;font-weight:600}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--mint);outline-offset:3px}
+img{max-width:100%;display:block}
+.wrap{max-width:1180px;margin:0 auto;padding-inline:max(16px,4vw)}
+.sky{position:fixed;inset:0;pointer-events:none;z-index:0}
+.sky i{position:absolute;width:3px;height:3px;border-radius:50%;background:#fff;animation:tw 3s ease-in-out infinite}
+@keyframes tw{50%{opacity:.15;transform:scale(.5)}}
+main,header,footer{position:relative;z-index:1}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<div class="sky" id="sky"></div>
+
+<style>
+header{padding-top:clamp(20px,4vw,44px)}
+.top{display:flex;align-items:center;gap:14px}
+.moon{width:64px;height:64px;flex:none;animation:bob 3.2s ease-in-out infinite;cursor:pointer}
+.moon.hop{animation:hop .7s var(--spring)}
+.moon.hmm{animation:hmm .6s ease}
+@keyframes bob{50%{transform:translateY(-6px) rotate(-4deg)}}
+@keyframes hop{30%{transform:translateY(-22px) scale(1.1) rotate(10deg)}}
+@keyframes hmm{20%,60%{transform:rotate(-12deg)}40%,80%{transform:rotate(12deg)}}
+.moon .lid{transform-origin:center 31px;animation:blink 4.5s infinite}
+@keyframes blink{0%,94%,100%{transform:scaleY(0)}97%{transform:scaleY(1)}}
+h1{font-size:clamp(32px,6vw,52px);font-weight:700}
+.sub{color:var(--soft);margin:4px 0 0;font-size:16px}
+.say{margin-left:auto;background:var(--card);border-radius:18px 18px 18px 4px;padding:8px 14px;font-weight:800;font-size:14px;max-width:220px;transform-origin:left bottom;animation:pop .5s var(--spring)}
+@keyframes pop{from{transform:scale(.3);opacity:0}}
+@media(max-width:560px){.say{display:none}}
+.search{position:relative;margin-top:22px}
+.field{display:flex;align-items:center;gap:10px;background:var(--ink);color:#2a1540;border-radius:999px;padding:6px 6px 6px 20px;box-shadow:0 8px 0 #0004,0 0 0 0 var(--pink);transition:box-shadow .3s,transform .3s var(--spring)}
+.field:focus-within{transform:translateY(-2px);box-shadow:0 10px 0 #0004,0 0 0 6px #ffb3cd66}
+.field svg{flex:none}
+#q{flex:1;border:0;background:none;font:600 17px Nunito,sans-serif;color:#2a1540;padding:10px 0;outline:none}
+#q::placeholder{color:#8a7a9c}
+.go{border:0;border-radius:999px;background:var(--pink);color:#2a1540;font-weight:800;padding:0 20px;min-height:46px;transition:transform .25s var(--spring)}
+.go:hover{transform:scale(1.07) rotate(-2deg)}
+.go:active{transform:scale(.93)}
+.sugg{position:absolute;left:0;right:0;top:calc(100% + 10px);background:var(--ink);color:#2a1540;border-radius:22px;padding:6px;margin:0;list-style:none;z-index:20;box-shadow:0 18px 40px #0007;max-height:340px;overflow:auto;transform-origin:top center;animation:drop .3s var(--spring)}
+@keyframes drop{from{transform:scaleY(.6) translateY(-8px);opacity:0}}
+.sugg[hidden]{display:none}
+.sugg li{display:flex;align-items:center;gap:12px;padding:6px 10px;border-radius:16px;cursor:pointer;animation:slin .35s var(--spring) backwards}
+.sugg li img{width:30px;height:54px;border-radius:5px;object-fit:cover}
+.sugg li b{display:block;font-weight:800}
+.sugg li small{color:#7a6890;font-size:13px}
+.sugg li[aria-selected=true]{background:#ffe1ec}
+@keyframes slin{from{transform:translateX(-14px);opacity:0}}
+.quick{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.chip{border:2px solid var(--line);background:transparent;border-radius:999px;padding:6px 14px;min-height:40px;font-weight:700;font-size:14px;color:var(--soft);transition:transform .25s var(--spring),background .2s,color .2s}
+.chip:hover{transform:translateY(-3px) rotate(-2deg);background:var(--card);color:var(--ink)}
+.chip.on{background:var(--mint);border-color:var(--mint);color:#1d3a30}
+</style>
+<header class="wrap">
+  <div class="top">
+    <svg class="moon" id="moon" viewBox="0 0 64 64" aria-label="Moon buddy" role="img">
+      <circle cx="32" cy="32" r="27" fill="#ffe38a"/>
+      <path d="M32 5a27 27 0 0 1 0 54a22 27 0 0 0 0-54z" fill="#f5c95a"/>
+      <circle cx="22" cy="44" r="3" fill="#f5c95a"/><circle cx="44" cy="18" r="2.4" fill="#f5c95a"/>
+      <ellipse cx="23" cy="31" rx="3" ry="3.6" fill="#2a1540"/><ellipse cx="41" cy="31" rx="3" ry="3.6" fill="#2a1540"/>
+      <g class="lid"><rect x="19" y="27" width="8" height="8" fill="#ffe38a"/><rect x="37" y="27" width="8" height="8" fill="#ffe38a"/></g>
+      <circle cx="17" cy="38" r="3.4" fill="#ff9fbf" opacity=".8"/><circle cx="47" cy="38" r="3.4" fill="#ff9fbf" opacity=".8"/>
+      <path id="mouth" d="M27 39q5 5 10 0" stroke="#2a1540" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+    </svg>
+    <div>
+      <h1>Tarot card finder</h1>
+      <p class="sub">Search all 78 cards from the Classic Tarot Guide Book</p>
+    </div>
+    <div class="say" id="say">Psst! Type a card name ✦</div>
+  </div>
+  <form class="search" id="form" autocomplete="off" role="search">
+    <div class="field">
+      <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="#2a1540" stroke-width="2.6"/><path d="M15.5 15.5l5 5" stroke="#2a1540" stroke-width="2.6" stroke-linecap="round"/></svg>
+      <input id="q" type="search" placeholder="Try “the moon” or “3 of cups”" aria-label="Search for a tarot card" aria-autocomplete="list" aria-controls="sugg" enterkeyhint="search">
+      <button class="go" type="submit">Reveal</button>
+    </div>
+    <ul class="sugg" id="sugg" role="listbox" hidden></ul>
+  </form>
+  <div class="quick" id="quick"></div>
+</header>
+
+<style>
+.stage{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(24px,4vw,56px);align-items:center;padding-block:clamp(28px,4vw,48px)}
+@media(max-width:760px){.stage{grid-template-columns:minmax(0,1fr)}}
+.tablewrap{display:grid;place-items:center;perspective:1200px;position:relative;min-height:420px}
+.glow{position:absolute;width:78%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#ffb3cd55,#ffb3cd00 65%)}
+.tilt{transition:transform .2s ease-out;transform-style:preserve-3d;width:min(260px,64vw)}
+.flip{position:relative;aspect-ratio:276/500;transform-style:preserve-3d;transition:transform .9s var(--spring)}
+.flip.down{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;border-radius:16px;backface-visibility:hidden;-webkit-backface-visibility:hidden;overflow:hidden;box-shadow:0 22px 40px #0008}
+.face img{width:100%;height:100%;object-fit:cover;transition:transform .7s var(--spring)}
+.face.rev img{transform:rotate(180deg)}
+.back{transform:rotateY(180deg);background:#5a2f7d;border:8px solid #fff6fb;display:grid;place-items:center}
+.back svg{width:70%}
+.in{animation:fly .8s var(--spring)}
+@keyframes fly{from{transform:translateY(80px) rotate(-14deg) scale(.6);opacity:0}}
+.wig{animation:wig .5s ease 3}
+@keyframes wig{25%{transform:rotate(-7deg) translateX(-10px)}75%{transform:rotate(7deg) translateX(10px)}}
+.burst{position:absolute;pointer-events:none;color:var(--sun);font-size:18px;animation:bur .9s ease-out forwards;left:50%;top:45%}
+@keyframes bur{to{transform:translate(var(--x),var(--y)) rotate(200deg) scale(.2);opacity:0}}
+.tap{margin-top:16px;color:var(--soft);font-size:14px;text-align:center}
+.info .kick{display:inline-flex;gap:8px;flex-wrap:wrap}
+.tag{display:inline-block;padding:3px 12px;border-radius:999px;font-weight:800;font-size:13px;background:var(--card)}
+.tag.el{background:var(--mint);color:#1d3a30}
+.info h2{font-size:clamp(36px,5.5vw,52px);margin:14px 0 6px;font-weight:700}
+.kw{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 6px}
+.kw span{background:var(--pink);color:#2a1540;border-radius:12px;padding:4px 12px;font-weight:800;font-size:14px;animation:pop .5s var(--spring) backwards}
+.info p{max-width:62ch;margin:12px 0}
+.rise{animation:rise .6s var(--spring) backwards}
+@keyframes rise{from{transform:translateY(18px);opacity:0}}
+.boxes{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:20px}
+.box{background:var(--bg2);border-radius:20px;padding:14px 16px}
+.box h3{font-size:18px;color:var(--sun);margin-bottom:4px}
+.box p{margin:0;font-size:15px;color:var(--soft)}
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+.btn{border:0;border-radius:999px;background:var(--sun);color:#2a1540;font-weight:800;padding:10px 20px;min-height:46px;box-shadow:0 5px 0 #0005;transition:transform .25s var(--spring),box-shadow .2s}
+.btn:hover{transform:translateY(-3px) rotate(-1.5deg)}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #0005}
+.btn.alt{background:var(--card);color:var(--ink)}
+.btn.on{background:var(--pink)}
+</style>
+<main>
+<section class="wrap stage" id="stage" aria-live="polite">
+  <div>
+    <div class="tablewrap" id="table">
+      <div class="glow"></div>
+      <div class="tilt" id="tilt">
+        <div class="flip down" id="flip">
+          <div class="face" id="front"><img id="art" alt=""></div>
+          <div class="face back" aria-hidden="true"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="30" fill="none" stroke="#ffe38a" stroke-width="3"/><path d="M50 22l6 22 22 6-22 6-6 22-6-22-22-6 22-6z" fill="#ffe38a"/><circle cx="50" cy="50" r="44" fill="none" stroke="#ffb3cd" stroke-width="2" stroke-dasharray="3 5"/></svg></div>
+        </div>
+      </div>
+    </div>
+    <p class="tap">Tap the card to turn it upside down</p>
+  </div>
+  <div class="info" id="info"></div>
+</section>
+
+<style>
+.band{padding-block:clamp(32px,5vw,64px)}
+.band.b2{background:var(--bg2)}
+.band h2{font-size:clamp(30px,4.5vw,44px)}
+.band .lede{color:var(--soft);margin:8px 0 22px;max-width:60ch}
+.spread{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(10px,3vw,28px);max-width:760px}
+.slot{text-align:center;perspective:900px}
+.slot h3{font-size:20px;margin-bottom:10px;color:var(--sun)}
+.slot .flip{width:100%;cursor:pointer}
+.slot .face{border-radius:12px;box-shadow:0 12px 24px #0007}
+.slot .back{border-width:5px}
+.slot .nm{font-weight:800;margin-top:10px;min-height:1.6em}
+.slot .ps{font-size:14px;color:var(--soft);margin:2px 0 0}
+.slot.dealt .flip{animation:deal .7s var(--spring) backwards}
+@keyframes deal{from{transform:translate(0,-60px) rotate(-20deg) rotateY(180deg);opacity:0}}
+.story{max-width:760px;margin-top:22px;background:var(--bg);border-radius:20px;padding:16px 18px;color:var(--soft)}
+.story b{color:var(--ink)}
+</style>
+<section class="band b2" id="spread">
+  <div class="wrap">
+    <h2>Deal a three-card spread</h2>
+    <p class="lede">The guide's starter layout: Past, Present and Future. Deal, then tap each card to flip it. Turn over the middle one first, just like the book suggests.</p>
+    <div class="spread" id="slots"></div>
+    <div class="btns"><button class="btn" id="deal" type="button">Shuffle and deal</button></div>
+    <div class="story" id="story" hidden></div>
+  </div>
+</section>
+
+<style>
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:14px}
+.mini{border:0;background:none;padding:0;text-align:center;animation:rise .5s var(--spring) backwards}
+.mini img{border-radius:9px;aspect-ratio:276/500;object-fit:cover;box-shadow:0 8px 16px #0006;transition:transform .3s var(--spring)}
+.mini:hover img,.mini:focus-visible img{transform:translateY(-8px) rotate(-3deg) scale(1.05)}
+.mini span{display:block;font-size:13px;font-weight:700;color:var(--soft);margin-top:6px;line-height:1.25}
+</style>
+<section class="band" id="deck">
+  <div class="wrap">
+    <h2>Browse the whole deck</h2>
+    <p class="lede">22 Major Arcana for life's big stages, and 56 Minor Arcana across four elemental suits.</p>
+    <div class="filters" id="filters"></div>
+    <div class="grid" id="grid"></div>
+  </div>
+</section>
+</main>
+
+<style>
+footer{background:var(--bg2);padding-block:28px;color:var(--soft);font-size:14px}
+footer p{margin:4px 0}
+.sp{position:fixed;pointer-events:none;z-index:50;font-size:12px;color:var(--sun);animation:spk .8s ease-out forwards}
+@keyframes spk{to{transform:translateY(24px) scale(.2) rotate(90deg);opacity:0}}
+</style>
+<footer>
+  <div class="wrap">
+    <p>Card meanings are from the Classic Tarot Guide Book. Keywords are short summaries of that text. Card art is the classic 1909 deck pictured in the book.</p>
+    <p>The guide's reminder: the future is never set in stone, and you can always change it by changing your course.</p>
+  </div>
+</footer>
+
+<script>
+{
+const SUITS={
+ wands:{name:'Wands',el:'Fire',intro:'Fire: passion, energy, willpower and strength. Wands describe personality traits and how they affect plans and goals; stepping through the suit is like following a personal journey.'},
+ cups:{name:'Cups',el:'Water',intro:'Water: emotions, feelings and relationships. Cups show what is happening in the heart rather than the head.'},
+ swords:{name:'Swords',el:'Air',intro:'Air: intellect, logical action and power. Swords can be used for good or ill; the suit is a tragic tale, starting with intellect used for good and ending in disaster when used sinisterly.'},
+ pentacles:{name:'Pentacles',el:'Earth',intro:'Earth: prosperity, health, security and stability. Pentacles deal with tangible, worldly things; money comes to mind first, but they can also refer to health.'}
+};
+const MAJOR_INTRO='The Major Arcana represent life and its primary stages that everyone experiences. Readers often pick a Major card to describe the Querent.';
+const M=[
+['The Fool',['Fresh starts','Curiosity','Optimism','Trust your gut'],['The Fool is a naive, optimistic and carefree character. He represents the earliest stages of life, or the infancy of a new life phase. He still has challenges to come, as the mountains in the background show, but he doesn’t worry about them.','The Fool encourages curiosity and an open mind. There is great potential and opportunity, so the best thing to do is go with your gut.']],
+['The Magician',['Manifestation','Power','Creativity','Resourcefulness'],['The Magician is a powerful symbol. He represents manifestation, power, creativity and resourcefulness. One hand points to the sky and the other to the earth, connecting the ethereal and terrestrial realms.','He looks over a table holding the four symbols of the Minor Arcana: the resources available to him if he chooses to use them.','The Magician says it is a good time to move forward on an idea and stay committed to it.']],
+['The High Priestess',['Intuition','The subconscious','Spiritual insight','Look inward'],['The mysterious High Priestess is the symbol of intuition, the subconscious and spiritual enlightenment. She is a divine feminine ruler and the gatekeeper between the physical and spiritual worlds.','The letters on the pillars stand for Hebrew words: B for Boaz (“she is strong”) and J for Jachin (“God establishes”).','She encourages us to look inward for answers and use our intuition.']],
+['The Empress',['Beauty','Nurturing','Abundance','Let it unfold'],['The Empress represents beauty, nurturing and abundance. She is calm and content with her life.','She points to the need to relax and allow things to happen naturally.','She encourages connecting with one’s more feminine traits and creating beauty. Artistic expression and connection with nature belong to this card.']],
+['The Emperor',['Stability','Rules','Authority','Firm action'],['The Emperor, on his throne with a scepter and globe in each hand, represents stability, rules and authority. Every symbol on the card stands for strength and power.','He may be old and wise, but he is strong and stubborn, and represents the result of firm, deliberate action.']],
+['The Hierophant',['Tradition','Ritual','Conformity','Belonging'],['The Hierophant embodies ritual, tradition and conformity. He can stand for the need for acceptance from others and to fit in with society.','He suggests following rules and principles, which may mean being part of a group, as mentor or member. The established system of rules is comforting.']],
+['The Lovers',['Love','Attraction','Relationships','Temptation'],['The Lovers represent love, attraction and relationships. The man and woman echo Adam and Eve in the Garden of Eden, overseen by a figure above who reminds them of heavenly influence.','Behind them stand two trees, with a serpent perched in the tree behind the woman: symbols of temptation.']],
+['The Chariot',['Forward motion','Success','Willpower','Earned victory'],['The Chariot, with its triumphant rider, signals forward motion, success and willpower. The sphinxes are opposite colours and pull in opposite directions, yet the Chariot still moves forward through the driver’s will.','The rider wasn’t given his possessions; he earned them through dedication and personal achievement.']],
+['Strength',['Calm power','Patience','Compassion','Gentle persuasion'],['The Strength card shows a woman calming a savage lion.','It represents strength, but a calm, patient and efficient kind: the proper use of power, compassion and persuasion to reach one’s goals.','It is the counterpart of the Chariot: rather than tackling challenges head-on, it means quietly influencing others to get things done.']],
+['The Hermit',['Introspection','Solitude','Inner guidance','Seeking'],['The Hermit, walking alone atop white mountains, is a symbol of introspection and solitude. His place at the top of the range shows how much he has achieved. His lantern guides his own journey as well as the seeker below him.','Even though he has reached the summit, he is still searching for answers.']],
+['Wheel of Fortune',['Cycles','Change','Good luck','Faith'],['The Wheel of Fortune reminds us that life is always in flux. Its many symbols represent the dozens of life cycles we go through.','Part of the card foretells good luck and success, often when the Querent is already making good decisions.','It encourages optimism and faith that the Universe will grant a good outcome. The Universe is unpredictable and sometimes chaotic, but it will take care of us if we are open to it.']],
+['Justice',['Fairness','Balance','Truth','Accountability'],['Justice represents fairness and balance. It reminds us we are always responsible for our actions, and that everything has consequences.','Justice also represents truth. It encourages finding truth through facts and thoroughness. Don’t be too hasty to pass judgement before you know the full truth.']],
+['The Hanged Man',['Pause','New perspective','Surrender','Observation'],['The Hanged Man hangs upside down from a living tree, gaining a different view of the world. He is not suffering; he is calm and observant.','He signals the need to pause, look around, and be willing to surrender to new ideas.']],
+['Death',['Endings','Transformation','New cycle','Rebirth'],['The Death card shows a skeleton in black armour atop a white horse. Three people beg to be spared, but death is inevitable.','It should not be taken literally as the end of life. It signifies the end of one cycle and the beginning of another: a transformation into a new state of being.']],
+['Temperance',['Balance','Groundedness','Purpose','Ideas into reality'],['Temperance shows an angelic figure, neither male nor female, with one foot in the water and one on land: stay active, but remain grounded and practical.','Even with an extravagant imagination full of ideas, it matters to have a purpose and turn imagination into reality.']],
+['The Devil',['Temptation','Addiction','Lust','Breaking free'],['The Devil signifies temptation, addiction and lust. The Horned Goat of Mendes holds a torch toward the earth and two naked figures seemingly captive. Yet their chains are loose, and they have grown horns and tails, becoming more like him.','Once someone gives in to the first temptation, it gets harder to break free over time. Seeing the Devil encourages acknowledging an issue before it becomes too difficult to fix.']],
+['The Tower',['Sudden change','Upheaval','Chaos','Divine intervention'],['The Tower represents sudden change or upheaval. Most cards imply gradual change, but the Tower is a symbol of chaos and can mean catastrophic change.','A tall tower on a mountain is struck by lightning and catches fire, and two people leap from it. The 22 flames in the sky stand for the 12 zodiac signs and the 10 points of the Tree of Life: a reminder of divine intervention even in chaos.']],
+['The Star',['Renewal','Faith','Spirituality','Gratitude'],['The Star is a symbol of renewal, faith and spirituality. A woman pours water from two vessels to continue the natural cycle of fertility.','A large star shines behind her with seven smaller stars, each representing a chakra.','It marks a time of personal growth, as one finds a renewed appreciation for their blessings.']],
+['The Moon',['Intuition','The subconscious','Uncertainty','Illusion'],['The Moon points to intuition and a powerful subconscious. It is full of contradictory symbols: full and crescent moons, the wolf and the dog, opposing pillars. It reminds us of the tame and wild sides of our minds, and that both are useful.','It can also signal a time of uncertainty, when things aren’t what they first seem. Then it is important to trust your intuition.']],
+['The Sun',['Optimism','Success','Good health','Shared joy'],['The Sun is a symbol of optimism, success and good health. It often corresponds to an accomplishment and the good feelings that come with it.','The Sun encourages sharing your good energy with others.']],
+['Judgement',['Awakening','Self-reflection','Rebirth','Big decision'],['Judgement points to a generally fulfilling life, where a person is ready to look inward and judge themselves before moving on. It represents a rebirth or awakening at the end of a major life event.','It can signal the need for a monumental decision that draws on all of life’s experiences.']],
+['The World',['Completion','Accomplishment','Celebration','Closure'],['The World symbolises completion and accomplishment: one is about to achieve something they have worked toward for a long time.','It is a good time to reflect on the journey and celebrate. If there is unfinished business, the World encourages bringing it to a close.']]
+];
+const R=['Ace','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten','Page','Knight','Queen','King'];
+const MI={
+wands:[
+['New beginnings','Potential','Instinct','The Ace is a sign of new beginnings and potential. It encourages following your instincts and starting something new.'],
+['Planning','First steps','Future','This card represents planning for the future. If the Ace is new beginnings, the Two is the first steps.'],
+['Progress','Momentum','Action','The Three is a sign of progress. The plan is in place and is starting to be put into action.'],
+['Celebration','Rest','Close friends','It’s time to celebrate with your closest friends. A good moment to pause the hard work and relax.'],
+['Strife','Conflict','Listening','The Five symbolises strife and conflict, usually from a messaging problem. It’s time to listen to others.'],
+['Success','Recognition','Praise','This card signifies success and public recognition of it. It urges you to be open to receiving praise.'],
+['Competition','Holding ground','Struggle','With the public success of the Six, competition is inevitable. This card represents the struggle to keep your position.'],
+['Growth','Renewed energy','Drive','The Eight signifies steady, positive growth after the struggle of the Seven. It shows renewed energy and drive.'],
+['Resilience','Strength','Hope','This card represents strength and resilience, even through hard times. It is a symbol of hope and encouragement.'],
+['Burden','Responsibility','Overwork','The Ten is a sign of burden and responsibility. Being depended on is good, but beware of being overworked.'],
+['Raw potential','Passion','Inexperience','The Page embodies passionate raw potential. Great ideas exist but haven’t come to fruition, held back by inexperience or fear.'],
+['Adventure','Enthusiasm','Go for it','The Knight symbolises adventure and enthusiasm. He encourages you to energetically “go for it”.'],
+['Confidence','Focus','Charisma','The Queen is confident and focused. Her charisma inspires others to be better.'],
+['Leadership','Maturity','Lasting success','The King symbolises long-term success as a leader. He has the same passion as the other cards, but the maturity to thrive.']],
+cups:[
+['Fresh start','New relationship','Open heart','The Ace is a fresh start, typically a new relationship. A good time to open your heart and accept what someone else offers.'],
+['Partnership','Mutual love','Connection','The Two is a symbol of a loving partnership between two people, built on mutual feelings.'],
+['Friendship','Camaraderie','Gathering','The Three is the card of friendship and camaraderie. It encourages a happy gathering with your closest friends.'],
+['Introspection','Reevaluation','Apathy','The Four is a sign of introspection and reevaluation. It often comes with feeling unmotivated or apathetic and needing an adjustment.'],
+['Disappointment','Regret','Moving on','The Five symbolises disappointment and regret over an unexpected outcome, and the need to move on.'],
+['Nostalgia','Happy memories','The past','The Six represents nostalgia and longing for a familiar, happy past. It encourages using memories to shape the present.'],
+['Opportunities','Wishful thinking','Distraction','The Seven suggests opportunities and wishful thinking. It also warns against chasing superfluous, short-term things.'],
+['Walking away','Deeper goals','Letting go','The Eight suggests leaving a disappointing situation. There may be material gains, but it is time to seek deeper goals.'],
+['Satisfaction','Gratitude','Fulfilment','The Nine shows satisfaction and appreciation for emotional and material accomplishments.'],
+['Contentment','Harmony','Shared joy','The Ten is contentment in relationships. Where the Nine is individual satisfaction, the Ten shares it with others.'],
+['Curiosity','Creativity','Open mind','The Page represents curiosity and creativity. It encourages an open mind to new possibilities.'],
+['Emotional','Romantic','Follows the heart','The Knight is someone in tune with his emotions. He listens to his heart whether it is logical or not.'],
+['Caring','Compassion','Intuition','The Queen is caring and compassionate. She is sensitive to others’ feelings and has trustworthy intuition.'],
+['Emotional balance','Diplomacy','Maturity','The King has full control of his emotions and balances them with logic. He is mature and diplomatic.']],
+swords:[
+['Breakthrough','New thinking','Clarity','The Ace signifies a breakthrough or a new way of thinking. A great time to start a new project.'],
+['Stalemate','Hard choice','Indecision','The Two shows a conflict with no clear resolution. It may also be a challenging decision.'],
+['Heartbreak','Grief','Healing','The Three is a sign of heartbreak or grief. Remember that it is temporary and a normal part of life.'],
+['Rest','Contemplation','Recovery','The Four is a moment of rest and contemplation after the chaos of the Three. It encourages solitary reflection.'],
+['Conflict','Disagreement','Hollow win','The Five shows conflict or disagreement with others: the fallout from winning a battle.'],
+['Transition','Moving on','Release','The Six is a symbol of transition. Reflect on past turmoil, let it go, and move toward a new future.'],
+['Betrayal','Deception','Caution','The Seven depicts betrayal and deception. Be wary of deceit from others, and of using it for your own gain.'],
+['Feeling trapped','Self-limits','Open mind','The Eight is feeling trapped and restricted, perhaps by your own convictions. Self-imposed barriers can be shed with an open mind.'],
+['Anxiety','Fear','Reach out','The Nine is a sign of anxiety and fear. Don’t dwell on past fears; seek help from others.'],
+['Disaster','Betrayal','Letting go','The Ten marks a major disaster or betrayal. It warns against a victim mentality that dwells on past slights.'],
+['Eager ideas','Energy','Communication','The Page is someone full of energy and ideas, eager to share. It suggests a new form of communication.'],
+['Ambition','Quick thinking','Decisive','The Knight is a fast-thinking, ambitious person who takes decisive action without much planning.'],
+['Impartial','Clear-minded','Fair','The Queen makes impartial judgements, using intellect more than emotion. She understands feelings but is fair through reason.'],
+['Intellect','Authority','Wise counsel','The King is an intellectual authority, stern and logical. He offers counsel from deep knowledge and experience.']],
+pentacles:[
+['New venture','Wealth','Health','The Ace points to a new venture that brings more wealth or health. It is the beginning of reaching your goals.'],
+['Balance','Juggling','Prioritising','The Two is successfully balancing two or more initiatives. It encourages good prioritisation and time management.'],
+['Teamwork','Collaboration','Early win','The Three symbolises successful teamwork: different people coming together for an early success.'],
+['Conservation','Security','Holding on','The Four is a sign of conservation. It shows substantial possessions and may reveal protective tendencies.'],
+['Hardship','Isolation','Temporary','The Five symbolises financial hardship and feeling isolated. Though painful, it is only temporary.'],
+['Generosity','Balance','Sharing','The Six is generosity that comes from financial security: a sense of balance with wealth and appreciation of status.'],
+['Planting seeds','Patience','Long-term','The Seven is planting seeds for the future. It encourages looking at long-term investments.'],
+['Mastery','Hard work','Skill','The Eight is mastery of a skill, usually in isolation. It implies hard, tedious work and encourages seeking help.'],
+['Independence','Luxury','Enjoyment','The Nine is a sign of independence and wealth, perhaps luxury. It encourages enjoying the fruits of your labour.'],
+['Completion','Family wealth','Legacy','The Ten is the successful end of a journey. The wealth gathered can be enjoyed by the whole family.'],
+['Inspiration','Ambition','Motivation','The Page is inspiration and ambition: the energy and motivation needed to succeed.'],
+['Diligence','Consistency','Commitment','The Knight is efficient hard work, with consistency and commitment to reaching goals.'],
+['Nurturing','Security','Generosity','The Queen is a nurturing figure who invests time and resources in others: a symbol of security and shared wealth.'],
+['Success','Wealth','Financial wisdom','The King is a symbol of great success and wealth, with the financial wisdom to create wealth for others too.']]
+};
+const slug=s=>s.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+const D=[];
+M.forEach(([n,k,t],i)=>D.push({id:slug(n),name:n,arc:'Major Arcana',num:i,suit:null,kw:k,text:t,img:slug(n)}));
+for(const s in MI)MI[s].forEach((r,i)=>{const n=R[i]+' of '+SUITS[s].name;D.push({id:slug(n),name:n,arc:'Minor Arcana',num:i+1,suit:s,kw:r.slice(0,3),text:[r[3]],img:slug(n)})});
+const byId=Object.fromEntries(D.map(c=>[c.id,c]));
+const $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const src=c=>'cards/'+c.img+'.jpg';
+
+/* search */
+const W={'1':'ace','one':'ace','2':'two','3':'three','4':'four','5':'five','6':'six','7':'seven','8':'eight','9':'nine','10':'ten','ii':'two','iii':'three','iv':'four','v':'five','vi':'six','vii':'seven','viii':'eight','ix':'nine','x':'ten','coins':'pentacles','coin':'pentacles','disks':'pentacles','pentacle':'pentacles','wand':'wands','rods':'wands','staves':'wands','cup':'cups','chalices':'cups','sword':'swords','prince':'knight','princess':'page','hangman':'hanged','priestess':'priestess','judgment':'judgement','wheel':'wheel','lover':'lovers'};
+const norm=s=>s.toLowerCase().replace(/[^a-z0-9 ]/g,' ').split(/\s+/).filter(w=>w&&!['the','of','a','card','tarot'].includes(w)).map(w=>W[w]||w);
+D.forEach(c=>{c.tok=norm(c.name);c.kwt=norm(c.kw.join(' '))});
+function find(q){
+  const t=norm(q);if(!t.length)return[];
+  return D.map(c=>{let s=0;
+    for(const w of t){
+      if(c.tok.includes(w))s+=10;
+      else if(c.tok.some(x=>x.startsWith(w)))s+=6;
+      else if(w.length>2&&c.tok.some(x=>x.includes(w)))s+=3;
+      else if(w.length>2&&c.kwt.some(x=>x.startsWith(w)))s+=2;
+      else s-=4;
+    }
+    if(c.tok.join(' ')===t.join(' '))s+=20;
+    return[s,c]}).filter(x=>x[0]>0).sort((a,b)=>b[0]-a[0]).slice(0,7).map(x=>x[1]);
+}
+let hits=[],sel=-1;
+const q=$('q'),sg=$('sugg');
+function drawS(){
+  if(!hits.length){sg.hidden=true;q.setAttribute('aria-expanded','false');return}
+  sg.innerHTML=hits.map((c,i)=>`<li role="option" id="o${i}" data-id="${c.id}" aria-selected="${i===sel}" style="animation-delay:${i*35}ms"><img src="${src(c)}" alt=""><div><b>${esc(c.name)}</b><small>${c.suit?SUITS[c.suit].name+' · '+SUITS[c.suit].el:'Major Arcana · '+c.num}</small></div></li>`).join('');
+  sg.hidden=false;q.setAttribute('aria-expanded','true');
+}
+q.addEventListener('input',()=>{hits=find(q.value);sel=hits.length?0:-1;drawS();if(q.value.trim().length>2&&!hits.length)mood('hmm','Hmm, no card by that name…')});
+q.addEventListener('keydown',e=>{
+  if(sg.hidden)return;
+  if(e.key==='ArrowDown'){sel=(sel+1)%hits.length;drawS();e.preventDefault()}
+  else if(e.key==='ArrowUp'){sel=(sel-1+hits.length)%hits.length;drawS();e.preventDefault()}
+  else if(e.key==='Escape'){hits=[];drawS()}
+});
+sg.addEventListener('mousedown',e=>{const li=e.target.closest('li');if(li){e.preventDefault();pick(byId[li.dataset.id])}});
+q.addEventListener('blur',()=>setTimeout(()=>{sg.hidden=true},150));
+$('form').addEventListener('submit',e=>{e.preventDefault();const c=hits[sel]||find(q.value)[0];if(c)pick(c);else{mood('hmm','I couldn’t find that one. Try “King of Swords”?');$('flip').classList.remove('wig');void $('flip').offsetWidth;$('flip').classList.add('wig')}});
+function pick(c){q.value=c.name;hits=[];drawS();q.blur();show(c,true)}
+
+/* mascot */
+const LINES=['Ooh, a good one ✦','The cards have spoken!','Look at that!','So pretty, right?','Here it is ✦','Fresh from the deck!'];
+let st;
+function mood(m,txt){
+  const mo=$('moon'),say=$('say');mo.classList.remove('hop','hmm');void mo.getBoundingClientRect();mo.classList.add(m);
+  $('mouth').setAttribute('d',m==='hmm'?'M28 41q4-3 8 0':'M27 39q5 5 10 0');
+  say.textContent=txt;say.style.animation='none';void say.offsetWidth;say.style.animation='';
+  clearTimeout(st);st=setTimeout(()=>{mo.classList.remove('hop','hmm');$('mouth').setAttribute('d','M27 39q5 5 10 0')},1200);
+}
+$('moon').addEventListener('click',()=>draw());
+
+/* show card */
+let cur=null,rev=false;
+function burst(){
+  const t=$('table');
+  for(let i=0;i<16;i++){const s=document.createElement('span');s.className='burst';s.textContent=i%3?'✦':'★';
+    const a=Math.random()*6.28,r=110+Math.random()*90;s.style.setProperty('--x',Math.cos(a)*r+'px');s.style.setProperty('--y',Math.sin(a)*r+'px');
+    s.style.color=['#ffe38a','#ffb3cd','#8ff0c8'][i%3];t.appendChild(s);setTimeout(()=>s.remove(),950)}
+}
+function show(c,scroll){
+  cur=c;rev=false;
+  const f=$('flip'),tl=$('tilt');
+  f.classList.add('down');$('front').classList.remove('rev');
+  tl.classList.remove('in');void tl.offsetWidth;tl.classList.add('in');
+  setTimeout(()=>{$('art').src=src(c);$('art').alt=c.name;f.classList.remove('down');setTimeout(burst,250)},420);
+  info();mood('hop',LINES[Math.floor(Math.random()*LINES.length)]);
+  if(location.hash.slice(1)!==c.id)history.replaceState(null,'','#'+c.id);
+  document.querySelectorAll('.quick .chip').forEach(b=>b.classList.toggle('on',b.dataset.id===c.id));
+  if(scroll)$('stage').scrollIntoView({block:'start'});
+}
+function info(){
+  const c=cur,s=c.suit&&SUITS[c.suit];
+  const pos=s?`${s.name} · ${R[c.num-1]}`:`Card ${c.num} of 21`;
+  $('info').innerHTML=`
+   <div class="kick rise"><span class="tag">${c.arc}</span><span class="tag">${esc(pos)}</span>${s?`<span class="tag el">${s.el}</span>`:''}${rev?'<span class="tag" style="background:#ffb3cd;color:#2a1540">Reversed</span>':''}</div>
+   <h2 class="rise" style="animation-delay:60ms">${esc(c.name)}</h2>
+   <div class="kw">${c.kw.map((k,i)=>`<span style="animation-delay:${150+i*70}ms">${esc(k)}</span>`).join('')}</div>
+   ${c.text.map((p,i)=>`<p class="rise" style="animation-delay:${250+i*80}ms">${esc(p)}</p>`).join('')}
+   <div class="boxes rise" style="animation-delay:450ms">
+     <div class="box"><h3>${s?'The suit of '+s.name:'Major Arcana'}</h3><p>${esc(s?s.intro:MAJOR_INTRO)}</p></div>
+     <div class="box"><h3>${rev?'Reversed now':'If it lands upside down'}</h3><p>The guide says a reversed card may be read as contrary to its usual meaning${rev?`, so let the opposite of “${esc(c.kw[0].toLowerCase())}” come forward.`:'. Tap the card to see it reversed.'}</p></div>
+   </div>
+   <div class="btns rise" style="animation-delay:550ms">
+     <button class="btn" type="button" id="drawBtn">Draw a random card</button>
+     <button class="btn alt ${rev?'on':''}" type="button" id="revBtn">${rev?'Turn upright':'Reverse it'}</button>
+     <button class="btn alt" type="button" id="prev" aria-label="Previous card">‹</button>
+     <button class="btn alt" type="button" id="next" aria-label="Next card">›</button>
+   </div>`;
+  $('drawBtn').onclick=()=>draw();$('revBtn').onclick=flipRev;
+  $('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);
+}
+function step(d){const i=D.indexOf(cur);show(D[(i+d+D.length)%D.length])}
+function flipRev(){rev=!rev;$('front').classList.toggle('rev',rev);info();mood(rev?'hmm':'hop',rev?'Upside down! Read it the other way ✦':'Back upright!')}
+$('flip').addEventListener('click',()=>{if(!$('flip').classList.contains('down'))flipRev()});
+function draw(){
+  const f=$('flip');f.classList.add('down');f.classList.remove('wig');void f.offsetWidth;f.classList.add('wig');
+  mood('hop','Shuffling… ✦');
+  setTimeout(()=>{f.classList.remove('wig');let c;do c=D[Math.floor(Math.random()*D.length)];while(c===cur);show(c)},1500);
+}
+/* tilt */
+const tw=$('table'),tl=$('tilt');
+tw.addEventListener('pointermove',e=>{const r=tw.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;tl.style.transform=`rotateY(${x*24}deg) rotateX(${-y*20}deg)`});
+tw.addEventListener('pointerleave',()=>tl.style.transform='');
+
+/* quick chips */
+const QUICK=['the-star','the-moon','the-lovers','death','three-of-cups','ace-of-wands','queen-of-swords','ten-of-pentacles'];
+$('quick').innerHTML=QUICK.map(id=>`<button class="chip" type="button" data-id="${id}">${esc(byId[id].name)}</button>`).join('');
+$('quick').addEventListener('click',e=>{const b=e.target.closest('button');if(b){q.value=byId[b.dataset.id].name;show(byId[b.dataset.id])}});
+
+/* spread */
+const POS=[['Past','Experiences, recent or distant, behind the question.'],['Present','The current situation.'],['Future','A possible outcome; your choices can still change it.']];
+let deal=[],open=[false,false,false];
+$('slots').innerHTML=POS.map((p,i)=>`<div class="slot" id="s${i}"><h3>${p[0]}</h3><div class="flip down" data-i="${i}" role="button" tabindex="0" aria-label="Flip the ${p[0]} card"><div class="face"><img alt=""></div><div class="face back"><svg viewBox="0 0 100 100"><path d="M50 22l6 22 22 6-22 6-6 22-6-22-22-6 22-6z" fill="#ffe38a"/><circle cx="50" cy="50" r="40" fill="none" stroke="#ffb3cd" stroke-width="2" stroke-dasharray="3 5"/></svg></div></div><div class="nm"></div><p class="ps">${p[1]}</p></div>`).join('');
+function dealIt(){
+  const pool=[...D].sort(()=>Math.random()-.5);deal=pool.slice(0,3);open=[false,false,false];
+  POS.forEach((p,i)=>{const s=$('s'+i),f=s.querySelector('.flip');f.classList.add('down');s.querySelector('.nm').textContent='';s.classList.remove('dealt');void s.offsetWidth;f.style.animationDelay=i*140+'ms';s.classList.add('dealt');setTimeout(()=>{s.querySelector('img').src=src(deal[i]);s.querySelector('img').alt=deal[i].name},400)});
+  $('story').hidden=true;$('deal').textContent='Shuffle again';
+}
+function openSlot(i){
+  if(!deal.length)return;
+  const s=$('s'+i);
+  if(open[i]){show(deal[i],true);return}
+  open[i]=true;s.querySelector('.flip').classList.remove('down');s.querySelector('.nm').textContent=deal[i].name;
+  if(open.every(Boolean)){const st=$('story');st.hidden=false;st.innerHTML=deal.map((c,k)=>`<p style="margin:4px 0"><b>${POS[k][0]}: ${esc(c.name)}</b> · ${esc(c.kw.join(', '))}</p>`).join('')+'<p style="margin:8px 0 0">Read them together as one story. Tap any card to see its full meaning.</p>'}
+}
+$('slots').addEventListener('click',e=>{const f=e.target.closest('.flip');if(f)openSlot(+f.dataset.i)});
+$('slots').addEventListener('keydown',e=>{const f=e.target.closest('.flip');if(f&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openSlot(+f.dataset.i)}});
+$('deal').addEventListener('click',dealIt);
+
+/* deck */
+const F=[['all','All 78'],['major','Major Arcana'],['wands','Wands · Fire'],['cups','Cups · Water'],['swords','Swords · Air'],['pentacles','Pentacles · Earth']];
+let fil='all';
+function grid(){
+  $('filters').innerHTML=F.map(([k,l])=>`<button class="chip ${k===fil?'on':''}" type="button" data-f="${k}">${l}</button>`).join('');
+  const list=D.filter(c=>fil==='all'||(fil==='major'?!c.suit:c.suit===fil));
+  $('grid').innerHTML=list.map((c,i)=>`<button class="mini" type="button" data-id="${c.id}" style="animation-delay:${Math.min(i,30)*20}ms"><img src="${src(c)}" alt="" loading="lazy"><span>${esc(c.name)}</span></button>`).join('');
+}
+$('filters').addEventListener('click',e=>{const b=e.target.closest('button');if(b){fil=b.dataset.f;grid()}});
+$('grid').addEventListener('click',e=>{const b=e.target.closest('.mini');if(b){q.value=byId[b.dataset.id].name;show(byId[b.dataset.id],true)}});
+addEventListener('claude:export',e=>e.detail.setRows('#grid',D.map(c=>({Card:c.name,Arcana:c.arc,Suit:c.suit?SUITS[c.suit].name:'',Element:c.suit?SUITS[c.suit].el:'',Keywords:c.kw.join(', '),Meaning:c.text.join(' ')}))));
+
+/* sky + sparkles */
+const sky=$('sky');let h='';for(let i=0;i<70;i++)h+=`<i style="left:${Math.random()*100}%;top:${Math.random()*100}%;animation-delay:${(Math.random()*3).toFixed(2)}s;opacity:${(.3+Math.random()*.7).toFixed(2)}"></i>`;sky.innerHTML=h;
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;let last=0;
+addEventListener('pointermove',e=>{if(calm||e.pointerType!=='mouse')return;const n=performance.now();if(n-last<45)return;last=n;const s=document.createElement('span');s.className='sp';s.textContent='✦';s.style.left=e.clientX+'px';s.style.top=e.clientY+'px';s.style.color=['#ffe38a','#ffb3cd','#8ff0c8'][Math.floor(n/45)%3];document.body.appendChild(s);setTimeout(()=>s.remove(),800)});
+
+/* boot */
+grid();
+const fromHash=()=>{const c=byId[location.hash.slice(1)];if(c&&c!==cur){q.value=c.name;show(c)}};
+addEventListener('hashchange',fromHash);
+if(byId[location.hash.slice(1)])fromHash();else show(byId['the-star']);
+}
+</script>
+</body>
+</html>
