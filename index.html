@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Tarot card finder</title>
-<meta name="claude:search" content="A playful tarot card search page: type any of the 78 card names and the card flips over with its meaning, keywords, suit and element. You can tap a card for its full meaning, draw a random card, deal a past-present-future spread, or browse the whole deck. Cute, starry night look with bouncy animations and a little moon mascot.">
+<meta name="claude:search" content="A playful tarot card search page: type any of the 78 card names and the card flips over with its meaning, keywords, suit and element. You can tap the card to turn it upside down, draw a random card, deal a past-present-future spread, or browse the whole deck. Cute, starry night look with bouncy animations and a little moon mascot.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -150,7 +150,7 @@ h1{font-size:clamp(32px,6vw,52px);font-weight:700}
         </div>
       </div>
     </div>
-    <div class="under"><button class="btn" type="button" id="drawBtn">Draw a random card</button><p class="tap">Tap the card to see what it means</p></div>
+    <div class="under"><button class="btn" type="button" id="drawBtn">Draw a random card</button><p class="tap">Tap the card to turn it upside down</p></div>
   </div>
   <div class="info" id="info"></div>
 </section>
@@ -396,7 +396,7 @@ function info(){
    ${c.text.map((p,i)=>`<p class="rise" style="animation-delay:${250+i*80}ms">${esc(p)}</p>`).join('')}
    <div class="boxes rise" style="animation-delay:450ms">
      <div class="box"><h3>${s?'The suit of '+s.name:'Major Arcana'}</h3><p>${esc(s?s.intro:MAJOR_INTRO)}</p></div>
-     <div class="box"><h3>${rev?'Reversed now':'If it lands upside down'}</h3><p>The guide says a reversed card may be read as contrary to its usual meaning${rev?`, so let the opposite of “${esc(c.kw[0].toLowerCase())}” come forward.`:'. Press “Reverse it” to see it upside down.'}</p></div>
+     <div class="box"><h3>${rev?'Reversed now':'If it lands upside down'}</h3><p>The guide says a reversed card may be read as contrary to its usual meaning${rev?`, so let the opposite of “${esc(c.kw[0].toLowerCase())}” come forward.`:'. Tap the card to see it upside down.'}</p></div>
    </div>
    <div class="btns rise" style="animation-delay:550ms">
      <button class="btn alt ${rev?'on':''}" type="button" id="revBtn">${rev?'Turn upright':'Reverse it'}</button>
@@ -409,10 +409,10 @@ function info(){
 function step(d){const i=D.indexOf(cur);show(D[(i+d+D.length)%D.length])}
 function flipRev(){rev=!rev;$('front').classList.toggle('rev',rev);info();mood(rev?'hmm':'hop',rev?'Upside down! Read it the other way ✦':'Back upright!')}
 $('drawBtn').addEventListener('click',()=>draw());
-function details(){if($('flip').classList.contains('down'))return;const i=$('info');i.scrollIntoView({behavior:calm?'auto':'smooth',block:'start'});i.classList.remove('pulse');void i.offsetWidth;i.classList.add('pulse');mood('hop','Here’s what it means ✦')}
-$('tilt').addEventListener('click',details);
-$('tilt').setAttribute('role','button');$('tilt').tabIndex=0;$('tilt').setAttribute('aria-label','Show the card’s meaning');
-$('tilt').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();details()}});
+function details(quiet){if($('flip').classList.contains('down'))return;const i=$('info');i.scrollIntoView({behavior:calm?'auto':'smooth',block:'start'});i.classList.remove('pulse');void i.offsetWidth;i.classList.add('pulse');if(!quiet)mood('hop','Here’s what it means ✦')}
+$('tilt').addEventListener('click',()=>{if($('flip').classList.contains('down'))return;flipRev();details(true)});
+$('tilt').setAttribute('role','button');$('tilt').tabIndex=0;$('tilt').setAttribute('aria-label','Turn the card upside down and show its meaning');
+$('tilt').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();flipRev();details(true)}});
 function draw(){
   const f=$('flip');f.classList.add('down');f.classList.remove('wig');void f.offsetWidth;f.classList.add('wig');
   mood('hop','Shuffling… ✦');
