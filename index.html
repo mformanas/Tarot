@@ -409,10 +409,9 @@ function info(){
 function step(d){const i=D.indexOf(cur);show(D[(i+d+D.length)%D.length])}
 function flipRev(){rev=!rev;$('front').classList.toggle('rev',rev);info();mood(rev?'hmm':'hop',rev?'Upside down! Read it the other way ✦':'Back upright!')}
 $('drawBtn').addEventListener('click',()=>draw());
-function details(quiet){if($('flip').classList.contains('down'))return;const i=$('info');i.scrollIntoView({behavior:calm?'auto':'smooth',block:'start'});i.classList.remove('pulse');void i.offsetWidth;i.classList.add('pulse');if(!quiet)mood('hop','Here’s what it means ✦')}
-$('tilt').addEventListener('click',()=>{if($('flip').classList.contains('down'))return;flipRev();details(true)});
-$('tilt').setAttribute('role','button');$('tilt').tabIndex=0;$('tilt').setAttribute('aria-label','Turn the card upside down and show its meaning');
-$('tilt').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();flipRev();details(true)}});
+$('tilt').addEventListener('click',()=>{if(!$('flip').classList.contains('down'))flipRev()});
+$('tilt').setAttribute('role','button');$('tilt').tabIndex=0;$('tilt').setAttribute('aria-label','Turn the card upside down');
+$('tilt').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();if(!$('flip').classList.contains('down'))flipRev()}});
 function draw(){
   const f=$('flip');f.classList.add('down');f.classList.remove('wig');void f.offsetWidth;f.classList.add('wig');
   mood('hop','Shuffling… ✦');
